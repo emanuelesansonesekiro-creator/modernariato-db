@@ -1,0 +1,18 @@
+const CACHE = 'modernariato-cache-v1';
+const ASSETS = [
+  '/', '/index.html', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png'
+];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(self.clients.claim());
+});
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (ASSETS.includes(url.pathname)) {
+    e.respondWith(caches.match(e.request));
+    return;
+  }
+  e.respondWith(fetch(e.request).catch(()=>caches.match('/index.html')));
+});

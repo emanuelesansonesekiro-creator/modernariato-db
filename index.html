@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Modernariato DB — Demo</title>
+  <meta name="description" content="Database di designer italiani del modernariato: foto, opere, descrizioni e fonti." />
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111827" />
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --ring: #e5e7eb;
+      --accent: #111827;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Noto Sans, "Apple Color Emoji","Segoe UI Emoji"; background: var(--bg); color: var(--text); }
+    a { color: inherit; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    .title { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+    .muted { color: var(--muted); }
+    .toolbar { margin-top: 16px; display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media(min-width: 720px) {
+      .toolbar { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+    }
+    .input, .select {
+      width: 100%; background: #fff; border: 1px solid var(--ring); border-radius: 12px; padding: 10px 12px; font-size: 14px;
+      outline: none; transition: box-shadow .15s ease, border-color .15s ease;
+    }
+    .input:focus, .select:focus { border-color: #c7cbd1; box-shadow: 0 0 0 4px rgba(17,24,39,0.06); }
+    .grid { margin-top: 18px; display: grid; gap: 14px; grid-template-columns: 1fr; }
+    @media(min-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media(min-width: 980px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+    .card { background: var(--card); border: 1px solid var(--ring); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.04); cursor: pointer; }
+    .thumb { aspect-ratio: 4 / 3; background: #e5e7eb; overflow: hidden; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card-body { padding: 12px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .name { font-weight: 600; font-size: 16px; }
+    .years { font-size: 12px; color: var(--muted); background: #f3f4f6; padding: 2px 8px; border-radius: 999px; }
+    .bio { font-size: 13px; color: #374151; margin-top: 6px; min-height: 2.7em; }
+    .badges { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge { border: 1px solid var(--ring); padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #fff; color: #111827; }
+    .sources a { font-size: 12px; text-decoration: underline; }
+    .pill { font-size: 12px; border: 1px solid var(--ring); border-radius: 999px; padding: 2px 8px; }
+    /* Modal */
+    .modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.5); padding: 16px; }
+    .modal.open { display: flex; }
+    .dialog { max-width: 900px; width: 100%; background: #fff; border-radius: 16px; overflow: hidden; border: 1px solid var(--ring); }
+    .dialog header { padding: 14px 16px; border-bottom: 1px solid var(--ring); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .dialog header .title { font-size: 20px; }
+    .dialog .content { padding: 14px 16px; }
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--ring); padding-bottom: 8px; }
+    .tab { background: #f3f4f6; border: 1px solid var(--ring); border-radius: 10px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
+    .tab.active { background: #111827; color: white; border-color: #111827; }
+    .tabcontent { display: none; padding-top: 12px; }
+    .tabcontent.active { display: block; }
+    .gallery { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media(min-width: 720px) { .gallery { grid-template-columns: repeat(2, 1fr); } }
+    .work-card { border: 1px solid var(--ring); border-radius: 12px; overflow: hidden; }
+    .work-thumb { aspect-ratio: 16 / 9; background: #f3f4f6; overflow: hidden; }
+    .work-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .work-body { padding: 10px; }
+    .footnote { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .notice { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; padding: 8px 10px; border-radius: 10px; margin-top: 12px; font-size: 13px; }
+    .headerbar { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .install-hint { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="headerbar">
+      <div>
+        <div class="title">Modernariato DB — Demo</div>
+        <div class="muted">Database di designer italiani (periodo modernariato). PWA installabile.</div>
+      </div>
+      <div class="install-hint" id="installHint"></div>
+    </div>
+
+    <div class="toolbar">
+      <input id="q" class="input" placeholder="Cerca designer, opere, parole chiave…" />
+      <select id="decade" class="select"><option value="tutte">Tutti i decenni</option></select>
+      <select id="movement" class="select"><option value="tutti">Tutti i movimenti</option></select>
+      <select id="manufacturer" class="select"><option value="tutti">Tutti i produttori</option></select>
+    </div>
+
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <div id="modal" class="modal" role="dialog" aria-modal="true">
+    <div class="dialog">
+      <header>
+        <div class="title" id="mdTitle">Scheda</div>
+        <button id="closeModal" class="pill">Chiudi</button>
+      </header>
+      <div class="content">
+        <div class="tabs">
+          <button class="tab active" data-tab="opere">Opere</button>
+          <button class="tab" data-tab="bio">Bio</button>
+          <button class="tab" data-tab="fonti">Fonti</button>
+        </div>
+        <div id="tab-opere" class="tabcontent active"></div>
+        <div id="tab-bio" class="tabcontent"></div>
+        <div id="tab-fonti" class="tabcontent"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const DATA = [
+  {
+    id: "gio-ponti",
+    name: "Gio Ponti",
+    born: 1891, died: 1979,
+    movements: ["Modernismo", "Razionalismo"],
+    active_decades: ["1930","1940","1950","1960"],
+    bio: "Architetto e designer milanese, figura chiave del modernariato italiano; fondatore di Domus.",
+    portrait: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Gio_Ponti.jpg/640px-Gio_Ponti.jpg",
+    works: [
+      {
+        title: "Superleggera 699",
+        year: 1957,
+        manufacturer: "Cassina",
+        image: "https://upload.wikimedia.org/wikipedia/commons/8/86/Superleggera_chair_Gio_Ponti_Cassina.jpg",
+        materials: ["Frassino", "Vimini"],
+        description: "Sedia icona della leggerezza strutturale; evoluzione della sedia ligure Chiavari.",
+        sources: [
+          { label: "Wikimedia Commons", url: "https://commons.wikimedia.org/wiki/File:Superleggera_chair_Gio_Ponti_Cassina.jpg" },
+          { label: "Wikidata", url: "https://www.wikidata.org/wiki/Q1070521" }
+        ],
+        license: "CC BY-SA / Public domain where noted"
+      }
+    ],
+    references: [
+      { label: "Voce Wikipedia", url: "https://it.wikipedia.org/wiki/Gio_Ponti" },
+      { label: "Domus Archive (selezione)", url: "https://www.domusweb.it/it/architettura/gio-ponti.html" }
+    ]
+  },
+  {
+    id: "achille-castiglioni",
+    name: "Achille Castiglioni",
+    born: 1918, died: 2002,
+    movements: ["Industrial design"],
+    active_decades: ["1950","1960","1970"],
+    bio: "Con i fratelli Pier Giacomo e Livio ha definito il design industriale italiano del dopoguerra.",
+    portrait: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Achille_Castiglioni.jpg/640px-Achille_Castiglioni.jpg",
+    works: [
+      { title: "Arco", year: 1962, manufacturer: "Flos",
+        image: "https://upload.wikimedia.org/wikipedia/commons/3/3d/Arco_lamp.jpg",
+        materials: ["Acciaio","Marmo","Alluminio"],
+        description: "Lampada ad arco con base in marmo, luce sospesa senza attacco a soffitto.",
+        sources: [{ label: "Wikimedia Commons", url: "https://commons.wikimedia.org/wiki/File:Arco_lamp.jpg"}],
+        license: "CC BY-SA / Public domain where noted"
+      }
+    ],
+    references: [{ label: "Fondazione Castiglioni", url: "https://www.achillecastiglioni.it/"}]
+  },
+  {
+    id: "franco-albini",
+    name: "Franco Albini",
+    born: 1905, died: 1977,
+    movements: ["Razionalismo"],
+    active_decades: ["1930","1940","1950","1960"],
+    bio: "Architetto e designer, maestro dell'essenzialità strutturale.",
+    portrait: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Franco_Albini.jpg/640px-Franco_Albini.jpg",
+    works: [
+      { title: "Poltrona Luisa", year: 1955, manufacturer: "Cassina",
+        image: "https://upload.wikimedia.org/wikipedia/commons/2/2a/Poltrona_Luisa_Franco_Albini.jpg",
+        materials: ["Legno","Tessuto"],
+        description: "Poltrona premiata alla Triennale, equilibrio tra struttura e comfort.",
+        sources: [{ label: "Wikimedia Commons", url: "https://commons.wikimedia.org/wiki/File:Poltrona_Luisa_Franco_Albini.jpg"}],
+        license: "CC BY-SA / Public domain where noted"
+      }
+    ],
+    references: [{ label: "Fondazione Franco Albini", url: "https://www.fondazionefrancoalbini.com/"}]
+  },
+  {
+    id: "carlo-mollino",
+    name: "Carlo Mollino",
+    born: 1905, died: 1973,
+    movements: ["Eclettismo","Modernismo"],
+    active_decades: ["1930","1940","1950","1960"],
+    bio: "Architetto e designer torinese, celebre per arredi scultorei e fotografie.",
+    portrait: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Carlo_Mollino.jpg/640px-Carlo_Mollino.jpg",
+    works: [
+      { title: "Tavolo Arabesco", year: 1949, manufacturer: "Carlo Mollino (unico)",
+        image: "https://upload.wikimedia.org/wikipedia/commons/1/13/Mollino_Arabasco_table.jpg",
+        materials: ["Compensato curvato","Vetro"],
+        description: "Tavolo scultoreo con gambe a profilo organico e piano in vetro.",
+        sources: [{ label: "Wikimedia Commons", url: "https://commons.wikimedia.org/wiki/File:Mollino_Arabasco_table.jpg"}],
+        license: "CC BY-SA / Public domain where noted"
+      }
+    ],
+    references: [{ label: "Casa Mollino", url: "https://www.casamollino.org/"}]
+  }
+];
+
+function uniq(arr){ return [...new Set(arr)]; }
+
+function facets(data){
+  const decades = uniq(data.flatMap(d => d.active_decades)).sort();
+  const manufacturers = uniq(data.flatMap(d => (d.works||[]).map(w => w.manufacturer))).sort();
+  const movements = uniq(data.flatMap(d => d.movements)).sort();
+  return { decades, manufacturers, movements };
+}
+
+function renderList(list){
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  list.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = \`
+      <div class="thumb"><img src="\${d.portrait}" alt="\${d.name}"></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="name">\${d.name}</div>
+          <div class="years">\${d.born}–\${d.died}</div>
+        </div>
+        <div class="bio">\${d.bio}</div>
+        <div class="badges">\${d.movements.map(m=>'<span class="badge">'+m+'</span>').join('')}</div>
+      </div>\`;
+    el.addEventListener('click', () => openModal(d));
+    grid.appendChild(el);
+  });
+}
+
+function openModal(d){
+  document.getElementById('mdTitle').textContent = d.name + '  (' + d.born + '–' + d.died + ')';
+  // tabs content
+  const tabOpere = document.getElementById('tab-opere');
+  const tabBio = document.getElementById('tab-bio');
+  const tabFonti = document.getElementById('tab-fonti');
+
+  tabOpere.innerHTML = '<div class="gallery">' + d.works.map(w => \`
+    <div class="work-card">
+      <div class="work-thumb"><img src="\${w.image}" alt="\${w.title}"></div>
+      <div class="work-body">
+        <div class="row"><strong>\${w.title}</strong><span class="pill">\${w.year}</span></div>
+        <div style="margin-top:6px;font-size:13px;color:#374151">\${w.description}</div>
+        <div class="badges" style="margin-top:6px">
+          <span class="badge">\${w.manufacturer}</span>
+          \${(w.materials||[]).map(m=>'<span class="badge">'+m+'</span>').join('')}
+        </div>
+        <div class="sources" style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap">
+          \${(w.sources||[]).map(s=>'<a target="_blank" rel="noreferrer" href="'+s.url+'">🔗 '+s.label+'</a>').join('')}
+        </div>
+        <div class="footnote">Licenza: \${w.license||''}</div>
+      </div>
+    </div>\`).join('') + '</div>';
+
+  tabBio.innerHTML = \`
+    <div style="display:grid;grid-template-columns: 1fr; gap:12px; align-items:start">
+      <div style="aspect-ratio:3/4;background:#f3f4f6;border-radius:12px;overflow:hidden">
+        <img src="\${d.portrait}" alt="\${d.name}" style="width:100%;height:100%;object-fit:cover" />
+      </div>
+      <div>
+        <p style="color:#374151;line-height:1.6">\${d.bio}</p>
+        <div class="badges" style="margin-top:8px">\${d.movements.map(m=>'<span class="badge">'+m+'</span>').join('')}</div>
+        <div class="muted" style="margin-top:6px;font-size:13px">Decenni attivi: \${d.active_decades.join(', ')}</div>
+      </div>
+    </div>\`;
+
+  tabFonti.innerHTML = \`
+    <ul>\${(d.references||[]).map(r=>'<li style="margin:6px 0"><a target="_blank" rel="noreferrer" href="'+r.url+'">📖 '+r.label+'</a></li>').join('')}</ul>
+    <div class="notice"><strong>Copyright & licenze</strong>: usa solo immagini con licenza aperta (CC BY/CC BY-SA/Public Domain) o linka l'originale. Mantieni i crediti completi e la pagina fonte.</div>
+  \`;
+
+  document.getElementById('modal').classList.add('open');
+  document.querySelectorAll('.tab').forEach(btn => btn.classList.remove('active'));
+  document.querySelector('.tab[data-tab="opere"]').classList.add('active');
+  document.querySelectorAll('.tabcontent').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-opere').classList.add('active');
+}
+
+function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+document.getElementById('closeModal').addEventListener('click', closeModal);
+document.getElementById('modal').addEventListener('click', (e)=>{ if(e.target.id==='modal') closeModal(); });
+
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.tabcontent').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// Facets fill
+const f = facets(DATA);
+const decadeSel = document.getElementById('decade');
+f.decades.forEach(d => { const o=document.createElement('option'); o.value=d; o.textContent=d; decadeSel.appendChild(o); });
+const movementSel = document.getElementById('movement');
+f.movements.forEach(m => { const o=document.createElement('option'); o.value=m; o.textContent=m; movementSel.appendChild(o); });
+const manufSel = document.getElementById('manufacturer');
+f.manufacturers.forEach(m => { const o=document.createElement('option'); o.value=m; o.textContent=m; manufSel.appendChild(o); });
+
+function applyFilters(){
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const decade = decadeSel.value;
+  const movement = movementSel.value;
+  const manufacturer = manufSel.value;
+  const list = DATA.filter(d => {
+    const text = (d.name + ' ' + d.bio + ' ' + (d.works||[]).map(w=>w.title).join(' ')).toLowerCase();
+    const okQ = q ? text.includes(q) : true;
+    const okDecade = decade === 'tutte' ? true : d.active_decades.includes(decade);
+    const okMov = movement === 'tutti' ? true : d.movements.includes(movement);
+    const okMan = manufacturer === 'tutti' ? true : (d.works||[]).some(w => w.manufacturer === manufacturer);
+    return okQ && okDecade && okMov && okMan;
+  });
+  renderList(list);
+}
+['q','decade','movement','manufacturer'].forEach(id => document.getElementById(id).addEventListener('input', applyFilters));
+applyFilters();
+
+// PWA install hint
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e)=>{
+  e.preventDefault();
+  deferredPrompt = e;
+  const ih = document.getElementById('installHint');
+  ih.textContent = 'Installa: menu ⋮ → Aggiungi alla schermata Home';
+});
+
+// Register service worker
+if ('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW error', err));
+  });
+}
+</script>
+</body>
+</html>
